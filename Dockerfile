@@ -1,4 +1,4 @@
-FROM php:8.4-cli-bookworm
+FROM php:8.4-cli-bookworm AS app
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends libicu-dev libjpeg62-turbo-dev libpng-dev libpq-dev libzip-dev unzip \
@@ -13,6 +13,18 @@ WORKDIR /var/www/html
 COPY . .
 
 RUN composer install --no-interaction --prefer-dist
+
+FROM node:22-bookworm-slim AS assets
+
+WORKDIR /var/www/html
+
+COPY --from=app /var/www/html .
+
+RUN npm ci && npm run build
+
+FROM app
+
+COPY --from=assets /var/www/html/public/build public/build
 
 EXPOSE 8000
 
